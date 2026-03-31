@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+        <circle cx="100" cy="100" r="100" fill="url(#grad)"/>
+        <defs><linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#3b82f6"/></linearGradient></defs>
+        <text x="100" y="130" text-anchor="middle" fill="white" font-size="80" font-family="Arial">👤</text>
+    </svg>

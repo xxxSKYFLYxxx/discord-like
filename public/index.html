@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Nexus Chat | Современный мессенджер</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: #0a0a0f; color: #fff; overflow: hidden; }
+        
+        /* Авторизация */
+        .auth-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); backdrop-filter: blur(20px); z-index: 1000; display: flex; justify-content: center; align-items: center; }
+        .auth-card { background: linear-gradient(135deg, rgba(30,30,45,0.9), rgba(20,20,35,0.95)); border-radius: 32px; padding: 40px; width: 100%; max-width: 420px; border: 1px solid rgba(139,92,246,0.3); box-shadow: 0 0 50px rgba(139,92,246,0.2); }
+        .auth-logo { text-align: center; margin-bottom: 32px; }
+        .auth-logo i { font-size: 64px; background: linear-gradient(135deg, #8b5cf6, #3b82f6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .auth-logo h1 { font-size: 28px; margin-top: 12px; background: linear-gradient(135deg, #fff, #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .auth-tabs { display: flex; gap: 12px; margin-bottom: 24px; }
+        .auth-tab { flex: 1; padding: 12px; background: rgba(255,255,255,0.05); border: none; border-radius: 16px; color: #a0a0c0; font-size: 16px; font-weight: 500; cursor: pointer; transition: all 0.3s; }
+        .auth-tab.active { background: linear-gradient(135deg, #8b5cf6, #3b82f6); color: white; box-shadow: 0 0 20px rgba(139,92,246,0.5); }
+        .auth-form { display: none; }
+        .auth-form.active { display: block; }
+        .auth-form input { width: 100%; padding: 14px 18px; margin-bottom: 16px; background: rgba(10,10,15,0.8); border: 1px solid rgba(139,92,246,0.3); border-radius: 16px; color: white; font-size: 15px; }
+        .auth-form input:focus { outline: none; border-color: #8b5cf6; box-shadow: 0 0 15px rgba(139,92,246,0.3); }
+        .auth-btn { width: 100%; padding: 14px; background: linear-gradient(135deg, #8b5cf6, #3b82f6); border: none; border-radius: 16px; color: white; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.3s; }
+        .error-msg { background: rgba(239,68,68,0.2); border: 1px solid #ef4444; border-radius: 12px; padding: 12px; margin-bottom: 20px; color: #ef4444; font-size: 14px; display: none; }
+        
+        /* Основной интерфейс */
+        .app { display: flex; height: 100vh; display: none; }
+        
+        /* Левая панель */
+        .servers-bar { width: 80px; background: rgba(5,5,7,0.95); backdrop-filter: blur(10px); border-right: 1px solid rgba(139,92,246,0.2); display: flex; flex-direction: column; align-items: center; padding: 16px 0; gap: 12px; }
+        .server-item { width: 52px; height: 52px; background: rgba(30,30,45,0.8); border-radius: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.3s; font-weight: 700; font-size: 20px; border: 1px solid rgba(139,92,246,0.3); }
+        .server-item:hover { transform: scale(1.05); border-color: #8b5cf6; }
+        .server-item.active { background: linear-gradient(135deg, #8b5cf6, #3b82f6); border-radius: 24px; }
+        .add-server { border: 1px dashed #8b5cf6; background: rgba(139,92,246,0.1); }
+        .user-mini { margin-top: auto; cursor: pointer; }
+        .user-mini-avatar { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid #8b5cf6; }
+        
+        /* Центральная панель */
+        .channels-panel { width: 280px; background: rgba(10,10,15,0.95); border-right: 1px solid rgba(139,92,246,0.15); display: flex; flex-direction: column; }
+        .panel-header { padding: 20px; border-bottom: 1px solid rgba(139,92,246,0.15); }
+        .panel-header h2 { font-size: 18px; margin-bottom: 12px; }
+        .nav-tabs { display: flex; gap: 8px; }
+        .nav-tab { flex: 1; padding: 8px; background: none; border: none; color: #a0a0c0; cursor: pointer; border-radius: 10px; font-size: 13px; }
+        .nav-tab.active { background: linear-gradient(135deg, #8b5cf6, #3b82f6); color: white; }
+        .section-header { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px 8px; }
+        .section-header h3 { font-size: 11px; text-transform: uppercase; color: #a0a0c0; }
+        .add-btn { background: none; border: none; color: #a0a0c0; cursor: pointer; padding: 4px; }
+        .channels-list, .dm-list { flex: 1; overflow-y: auto; padding: 0 8px; }
+        .channel-item, .dm-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin: 2px 0; border-radius: 12px; cursor: pointer; transition: all 0.2s; color: #a0a0c0; }
+        .channel-item:hover, .dm-item:hover { background: rgba(139,92,246,0.1); }
+        .channel-item.active, .dm-item.active { background: linear-gradient(135deg, #8b5cf6, #3b82f6); color: white; }
+        .dm-avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
+        
+        /* Правая панель - участники голосового чата */
+        .voice-members-panel { width: 260px; background: rgba(10,10,15,0.95); border-left: 1px solid rgba(139,92,246,0.15); display: flex; flex-direction: column; }
+        .voice-members-header { padding: 20px; border-bottom: 1px solid rgba(139,92,246,0.15); }
+        .voice-members-header h3 { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+        .voice-members-list { flex: 1; overflow-y: auto; padding: 12px; }
+        .voice-member { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; margin-bottom: 4px; }
+        .voice-member-avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
+        .voice-member-info { flex: 1; }
+        .voice-member-name { font-size: 14px; font-weight: 500; }
+        .voice-speaking { width: 8px; height: 8px; background: #10b981; border-radius: 50%; animation: pulse 1s infinite; }
+        @keyframes pulse { 0%,100% { opacity: 0.3; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.2); } }
+        
+        /* Чат область */
+        .chat-main { flex: 1; display: flex; flex-direction: column; background: rgba(5,5,7,0.7); }
+        .chat-header { padding: 16px 24px; border-bottom: 1px solid rgba(139,92,246,0.15); display: flex; justify-content: space-between; align-items: center; }
+        .channel-title { display: flex; align-items: center; gap: 12px; }
+        .channel-title i { font-size: 24px; color: #8b5cf6; }
+        .voice-controls { display: flex; gap: 12px; }
+        .voice-btn { background: rgba(139,92,246,0.2); border: 1px solid #8b5cf6; padding: 8px 20px; border-radius: 30px; color: white; cursor: pointer; }
+        .messages-area { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+        .message { display: flex; gap: 12px; }
+        .message-avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+        .message-content { flex: 1; }
+        .message-header { display: flex; gap: 12px; align-items: baseline; margin-bottom: 4px; }
+        .message-username { font-weight: 600; color: #8b5cf6; }
+        .message-time { font-size: 11px; color: #6b7280; }
+        .message-text { color: #e5e7eb; line-height: 1.5; }
+        .message-input-area { padding: 16px 24px; border-top: 1px solid rgba(139,92,246,0.15); }
+        .input-wrapper { display: flex; gap: 12px; background: rgba(20,20,30,0.8); border-radius: 20px; padding: 8px 16px; border: 1px solid rgba(139,92,246,0.3); }
+        .input-wrapper textarea { flex: 1; background: none; border: none; color: white; resize: none; font-family: inherit; padding: 10px 0; outline: none; }
+        .send-btn { background: linear-gradient(135deg, #8b5cf6, #3b82f6); border: none; width: 40px; height: 40px; border-radius: 20px; color: white; cursor: pointer; }
+        
+        /* Голосовая панель */
+        .voice-panel { position: fixed; bottom: 20px; right: 20px; background: rgba(20,20,30,0.95); backdrop-filter: blur(20px); border-radius: 50px; padding: 12px 20px; display: flex; align-items: center; gap: 12px; border: 1px solid rgba(139,92,246,0.5); z-index: 100; }
+        .voice-wave { display: flex; gap: 3px; align-items: center; }
+        .wave-bar { width: 3px; height: 15px; background: #8b5cf6; border-radius: 3px; animation: wave 0.5s ease infinite; }
+        @keyframes wave { 0%,100% { height: 10px; } 50% { height: 25px; } }
+        .voice-leave { background: none; border: none; color: #ef4444; cursor: pointer; font-size: 18px; }
+        
+        /* Модалки */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); backdrop-filter: blur(10px); z-index: 1000; justify-content: center; align-items: center; }
+        .modal-content { background: linear-gradient(135deg, #1a1a2a, #0f0f1a); border-radius: 24px; padding: 24px; width: 90%; max-width: 450px; border: 1px solid rgba(139,92,246,0.3); }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .close-modal { background: none; border: none; color: white; font-size: 24px; cursor: pointer; }
+        @media (max-width: 768px) { .servers-bar { width: 60px; } .channels-panel { width: 240px; } .voice-members-panel { width: 200px; } }
+    </style>
+</head>
+<body>
+    <div id="authOverlay" class="auth-overlay">
+        <div class="auth-card">
+            <div class="auth-logo"><i class="fas fa-comet"></i><h1>Nexus Chat</h1></div>
+            <div class="auth-tabs"><button class="auth-tab active" data-tab="login">Вход</button><button class="auth-tab" data-tab="register">Регистрация</button></div>
+            <div id="errorMsg" class="error-msg"></div>
+            <form id="loginForm" class="auth-form active"><input type="text" id="loginUsername" placeholder="Имя пользователя"><input type="password" id="loginPassword" placeholder="Пароль"><button type="submit" class="auth-btn">Войти</button></form>
+            <form id="registerForm" class="auth-form"><input type="text" id="regUsername" placeholder="Имя пользователя"><input type="email" id="regEmail" placeholder="Email"><input type="password" id="regPassword" placeholder="Пароль"><button type="submit" class="auth-btn">Создать аккаунт</button></form>
+        </div>
+    </div>
+
+    <div id="app" class="app">
+        <div class="servers-bar">
+            <div id="serversList"></div>
+            <div class="server-item add-server" id="createServerBtn"><i class="fas fa-plus"></i></div>
+            <div class="user-mini" id="profileBtn"><img id="miniAvatar" class="user-mini-avatar" src="/uploads/default-avatar.png"></div>
+        </div>
+
+        <div class="channels-panel">
+            <div class="panel-header"><h2 id="serverName">Nexus Hub</h2><div class="nav-tabs"><button class="nav-tab active" data-tab="channels">📢 Каналы</button><button class="nav-tab" data-tab="dms">💬 Друзья</button></div></div>
+            <div id="channelsTab"><div class="section-header"><h3>Текстовые</h3><button id="createChannelBtn" class="add-btn admin-only"><i class="fas fa-plus"></i></button></div><div id="channelsList" class="channels-list"></div><div class="section-header"><h3>Голосовые</h3></div><div id="voiceChannelsList" class="channels-list"></div></div>
+            <div id="dmsTab" style="display: none;"><div class="section-header"><h3>Контакты</h3><button id="searchUserBtn" class="add-btn"><i class="fas fa-search"></i></button></div><div id="dmList" class="dm-list"></div></div>
+        </div>
+
+        <div class="chat-main">
+            <div class="chat-header"><div class="channel-title"><i id="chatIcon" class="fas fa-hashtag"></i><h3 id="chatTitle"># general</h3></div><div id="voiceControls" class="voice-controls" style="display: none;"><button id="joinVoiceBtn" class="voice-btn"><i class="fas fa-microphone"></i> Присоединиться</button></div></div>
+            <div class="messages-area" id="messagesArea"><div id="messagesList"></div></div>
+            <div class="message-input-area"><div class="input-wrapper"><textarea id="messageInput" placeholder="Напишите сообщение..." rows="1"></textarea><button id="sendBtn" class="send-btn"><i class="fas fa-paper-plane"></i></button></div></div>
+        </div>
+
+        <div id="voiceMembersPanel" class="voice-members-panel" style="display: none;"><div class="voice-members-header"><h3><i class="fas fa-microphone"></i> В голосовом канале <span id="voiceMembersCount">0</span></h3></div><div id="voiceMembersList" class="voice-members-list"></div></div>
+    </div>
+
+    <div id="voicePanel" class="voice-panel" style="display: none;"><i class="fas fa-microphone" style="color: #8b5cf6;"></i><div class="voice-wave"><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div></div><button id="leaveVoiceBtn" class="voice-leave"><i class="fas fa-phone-slash"></i></button></div>
+
+    <div id="profileModal" class="modal"><div class="modal-content"><div class="modal-header"><h3>Профиль</h3><button class="close-modal">&times;</button></div><div style="text-align:center;margin-bottom:20px"><img id="profileAvatar" style="width:80px;height:80px;border-radius:50%;object-fit:cover"><button id="changeAvatarBtn" style="display:block;margin:10px auto;background:none;color:#8b5cf6;border:none;cursor:pointer">Сменить аватар</button><input type="file" id="avatarInput" style="display:none"></div><input type="text" id="profileUsername" placeholder="Имя" style="width:100%;margin-bottom:12px;padding:12px;background:#1a1a2a;border:1px solid #8b5cf6;border-radius:12px;color:white"><input type="email" id="profileEmail" placeholder="Email" style="width:100%;margin-bottom:12px;padding:12px;background:#1a1a2a;border:1px solid #8b5cf6;border-radius:12px;color:white"><select id="profileStatus" style="width:100%;margin-bottom:12px;padding:12px;background:#1a1a2a;border:1px solid #8b5cf6;border-radius:12px;color:white"><option>online</option><option>away</option><option>dnd</option></select><input type="password" id="profilePassword" placeholder="Новый пароль" style="width:100%;margin-bottom:12px;padding:12px;background:#1a1a2a;border:1px solid #8b5cf6;border-radius:12px;color:white"><div id="adminCodeGroup" style="display:none"><input type="text" id="adminCode" placeholder="Код администратора" style="width:100%;margin-bottom:12px;padding:12px;background:#1a1a2a;border:1px solid #8b5cf6;border-radius:12px;color:white"><button id="becomeAdminBtn" class="auth-btn" style="margin-bottom:12px">Стать админом</button></div><button id="saveProfileBtn" class="auth-btn">Сохранить</button></div></div>
+
+    <div id="createServerModal" class="modal"><div class="modal-content"><div class="modal-header"><h3>Создать сервер</h3><button class="close-modal">&times;</button></div><input type="text" id="serverNameInput" placeholder="Название" style="width:100%;margin-bottom:16px;padding:12px;background:#1a1a2a;border:1px solid #8b5cf6;border-radius:12px;color:white"><button id="confirmServerBtn" class="auth-btn">Создать</button></div></div>
+
+    <div id="createChannelModal" class="modal"><div class="modal-content"><div class="modal-header"><h3>Создать канал</h3><button class="close-modal">&times;</button></div><input type="text" id="channelNameInput" placeholder="Название" style="width:100%;margin-bottom:16px;padding:12px;background:#1a1a2a;border:1px solid #8b5cf6;border-radius:12px;color:white"><select id="channelType" style="width:100%;margin-bottom:16px;padding:12px;background:#1a1a2a;border:1px solid #8b5cf6;border-radius:12px;color:white"><option value="text">Текстовый</option><option value="voice">Голосовой</option></select><button id="confirmChannelBtn" class="auth-btn">Создать</button></div></div>
+
+    <div id="searchUserModal" class="modal"><div class="modal-content"><div class="modal-header"><h3>Поиск пользователей</h3><button class="close-modal">&times;</button></div><input type="text" id="searchUserInput" placeholder="Введите имя..." style="width:100%;margin-bottom:16px;padding:12px;background:#1a1a2a;border:1px solid #8b5cf6;border-radius:12px;color:white"><div id="searchResults" class="search-results"></div></div></div>
+
+    <script src="/js/main.js"></script>
+</body>
+</html>
